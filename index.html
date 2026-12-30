@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adventurer’s Character Sheet</title>
+<style>
+:root{
+  --ink:#1d1d1f; --mid:#555; --soft:#8a8a8a; --line:#c9c9c9; --bg:#f1f0ee; --paper:#fff;
+  --bar:#3d3d3d; --bar2:#5a5a5a; --accent:#7a5cff; --accent-soft:#ece7ff; --fill:#2b2b2b;
+  --radius:10px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button{font:inherit;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:20;background:var(--bar);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.topbar-in{max-width:1180px;margin:0 auto;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.brand{font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:14px;margin-right:auto;display:flex;align-items:center;gap:8px}
+.brand small{font-weight:500;letter-spacing:0;text-transform:none;opacity:.75}
+.topbar label.cls{display:flex;align-items:center;gap:6px;font-size:13px}
+.topbar select{padding:7px 8px;border-radius:8px;border:0;background:#fff;color:var(--ink);font-weight:600;min-height:36px}
+.tbtn{border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;padding:7px 12px;border-radius:8px;min-height:36px;white-space:nowrap}
+.tbtn:hover{background:rgba(255,255,255,.12)}
+.tbtn.primary{background:#fff;color:var(--bar);border-color:#fff;font-weight:700}
+.tbtn.primary:hover{background:#e9e9e9}
+.saved{font-size:12px;opacity:.85;min-width:70px;text-align:right}
+.tabs{max-width:1180px;margin:0 auto;padding:0 12px;display:flex;gap:4px;overflow-x:auto}
+.tab{background:transparent;border:0;color:#ddd;padding:9px 14px;border-bottom:3px solid transparent;white-space:nowrap;font-weight:600}
+.tab.on{color:#fff;border-bottom-color:#fff}
+
+/* ---------- page / sheet ---------- */
+main{max-width:1180px;margin:0 auto;padding:14px 12px 60px}
+.page{display:none;background:var(--paper);border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.12);padding:16px}
+.page.on{display:block}
+.warn{background:#fff4d6;border:1px solid #e8c766;color:#5a4500;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+
+.head{display:grid;grid-template-columns:240px 1fr 90px;gap:12px;align-items:stretch;margin-bottom:14px}
+.classbadge{background:var(--bar);color:#fff;border-radius:12px 40px 12px 12px;padding:12px 16px;display:flex;flex-direction:column;justify-content:center}
+.classbadge .cn{font-size:clamp(20px,2.6vw,28px);overflow-wrap:anywhere;font-weight:900;letter-spacing:.04em;text-transform:uppercase;line-height:1}
+.classbadge .dm{font-size:14px;letter-spacing:.12em;text-transform:uppercase;opacity:.85;margin-top:4px}
+.idgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lvl{display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid var(--ink);border-radius:12px 12px 40px 40px;padding:4px}
+.lvl input{width:100%;text-align:center;font-size:30px;font-weight:800;border:0;background:transparent;padding:0}
+.lvl span{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;background:var(--ink);color:#fff;border-radius:6px;padding:1px 8px}
+
+.fld{display:flex;flex-direction:column;gap:2px}
+.fld>span,.lbl{font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--mid)}
+.fld input,.fld textarea,.line{border:0;border-bottom:1.5px solid var(--line);background:transparent;padding:6px 2px;min-height:34px;border-radius:0;width:100%}
+textarea{resize:vertical;line-height:1.4}
+.fld textarea,textarea.box{border:1.5px solid var(--line);border-radius:8px;padding:8px;min-height:64px;width:100%;background:#fcfcfc}
+.fld textarea.line{border:0;border-bottom:1.5px solid var(--line);border-radius:0;background:transparent;min-height:34px;padding:6px 2px;resize:none;overflow:hidden}
+input:focus,textarea:focus{outline:none;border-color:var(--accent)!important;background:var(--accent-soft)!important}
+input::placeholder,textarea::placeholder{color:#b9b9b9}
+
+/* traits row */
+.stats{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start;margin-bottom:14px}
+.defense{display:flex;gap:14px;align-items:flex-start}
+.shieldbox{display:flex;flex-direction:column;align-items:center;gap:3px;width:86px}
+.shieldbox .big{width:78px;height:78px;border:2.5px solid var(--ink);border-radius:14px 14px 40px 40px;display:flex;align-items:center;justify-content:center}
+.shieldbox .big input{width:64px;text-align:center;font-size:28px;font-weight:800;border:0;background:transparent}
+.tag{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:var(--ink);color:#fff;border-radius:6px;padding:2px 8px}
+.hint{font-size:12px;color:var(--soft)}
+.armorslots{display:flex;flex-direction:column;gap:4px;max-width:120px}
+.traits{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.trait{border:2px solid var(--ink);border-radius:10px 10px 26px 26px;padding:0 0 8px;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:hidden}
+.trait .tt{width:100%;display:flex;align-items:center;justify-content:space-between;background:var(--ink);color:#fff;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;padding:4px 6px 4px 8px}
+.trait input[type=text]{width:70%;text-align:center;font-size:26px;font-weight:800;border:0;border-bottom:1.5px dashed var(--line);margin:6px 0 4px;background:transparent}
+.trait .sk{font-size:11.5px;color:var(--mid);line-height:1.35}
+.mark{appearance:none;-webkit-appearance:none;width:18px;height:18px;border:2px solid #fff;border-radius:50%;margin:0;background:transparent;cursor:pointer;flex:none}
+.mark:checked{background:#fff;box-shadow:inset 0 0 0 3px var(--ink)}
+
+/* two columns */
+.cols{display:grid;grid-template-columns:1fr 1.15fr;gap:16px}
+.section{border:1.5px solid var(--line);border-radius:var(--radius);padding:12px;margin-bottom:14px;break-inside:avoid}
+.sh{display:flex;align-items:center;justify-content:center;gap:8px;margin:-12px -12px 10px;padding:7px 10px;background:var(--bar);color:#fff;border-radius:var(--radius) var(--radius) 0 0;font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:13.5px}
+.sub{font-size:12.5px;color:var(--mid);text-align:center;margin:0 0 8px}
+.ro{font-size:13.5px;line-height:1.45}
+.ro h4{margin:10px 0 3px;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.ro h4:first-child{margin-top:0}
+.ro p{margin:0 0 6px}
+.ro ul{margin:2px 0 6px;padding-left:20px}
+
+/* thresholds */
+.thr{display:grid;grid-template-columns:1fr 54px 1fr 54px 1fr;gap:4px;align-items:center;margin-bottom:12px}
+.thr .dm{background:var(--bar2);color:#fff;text-align:center;border-radius:6px;padding:6px 2px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;line-height:1.15}
+.thr .dm small{display:block;font-weight:500;text-transform:none;letter-spacing:0;opacity:.85;font-size:10.5px;margin-top:2px}
+.thr input{width:100%;text-align:center;font-size:20px;font-weight:800;border:2px solid var(--ink);border-radius:8px;padding:4px 0;background:#fff}
+.trackrow{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}
+.trackrow .lbl{width:58px;flex:none;font-size:13px;color:var(--ink)}
+.adj{display:inline-flex;gap:2px;margin-left:auto}
+.adj button{width:28px;height:28px;border-radius:7px;border:1.5px solid var(--line);background:#fff;font-weight:800;line-height:1;color:var(--mid)}
+.linkbtn{border:0;background:none;color:var(--accent);font-size:12.5px;padding:2px 4px;text-decoration:underline}
+
+/* tracks */
+.track{display:flex;flex-wrap:wrap;gap:4px}
+.track button{border:2px solid var(--ink);background:#fff;padding:0;transition:background .1s}
+.track button.on{background:var(--fill)}
+.track button.off{border-style:dashed;border-color:#bbb;background:#fafafa}
+.track.box button{width:26px;height:20px;border-radius:5px}
+.track.shield button{width:24px;height:26px;border-radius:5px 5px 13px 13px}
+.track.pip button{width:22px;height:22px;border-radius:50%}
+.track.diamond{gap:14px;justify-content:center;background:#e7e7e7;border-radius:30px;padding:10px 16px}
+.track.diamond button{width:24px;height:24px;transform:rotate(45deg);border-radius:4px}
+.track.bag button{width:24px;height:26px;border-radius:12px 12px 6px 6px}
+.track.chest button{width:34px;height:30px;border-radius:6px}
+
+.exp{display:grid;grid-template-columns:1fr 62px;gap:4px 8px}
+.exp input:nth-child(2n){text-align:center;font-weight:700}
+.gold{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end}
+.gold>div{display:flex;flex-direction:column;gap:4px}
+
+.weap{border-top:1.5px solid var(--line);padding-top:10px;margin-top:10px}
+.weap:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.wtitle{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;margin-bottom:4px;flex-wrap:wrap}
+.wgrid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px 10px}
+.wgrid .full{grid-column:1/-1}
+.prof{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px}
+.chk{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mid);cursor:pointer}
+.chk input{width:18px;height:18px;margin:0;accent-color:var(--ink)}
+
+/* guide */
+.intro{font-size:16px;font-style:italic;text-align:center;margin:0 0 14px;color:var(--mid)}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.qa{margin-bottom:10px}
+.qa p{margin:0 0 4px;font-size:13.5px;font-weight:600}
+.qa textarea{min-height:52px}
+.fillbtn{display:inline-block;margin-top:8px;border:1.5px solid var(--accent);color:var(--accent);background:#fff;border-radius:8px;padding:7px 12px;font-weight:700}
+.fillbtn:hover{background:var(--accent-soft)}
+.tier{background:#f5f5f5;border-radius:var(--radius);padding:0 12px 12px;break-inside:avoid}
+.tier .th{background:var(--bar);color:#fff;margin:0 -12px 8px;padding:6px;text-align:center;border-radius:var(--radius) var(--radius) 0 0;font-weight:800;letter-spacing:.06em}
+.tier .tg{background:var(--bar2);color:#fff;font-style:italic;font-weight:700;text-align:center;border-radius:8px;padding:8px;font-size:13px;margin-bottom:8px}
+.tier .tc{text-align:center;font-size:13px;margin-bottom:8px}
+.opt{display:grid;grid-template-columns:62px 1fr;gap:6px;align-items:start;font-size:13px;font-style:italic;margin-bottom:6px}
+.opt .bx{display:flex;gap:3px;justify-content:flex-end}
+.opt input{width:19px;height:19px;margin:0;accent-color:var(--ink)}
+.opt .wide{display:inline-flex;align-items:center;justify-content:center;width:44px;height:21px;border:2px solid var(--ink);border-radius:5px;cursor:pointer}
+.opt .wide input{appearance:none;-webkit-appearance:none;width:100%;height:100%;border:0;cursor:pointer;margin:0;border-radius:3px}
+.opt .wide input:checked{background:var(--fill)}
+.tier .tf{text-align:center;font-size:12.5px;margin-top:8px;color:var(--mid)}
+
+/* beastforms */
+.beasts{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.beast{border:1.5px solid var(--line);border-radius:var(--radius);padding:10px;font-size:13px}
+.beast h5{margin:0;font-size:14px;letter-spacing:.06em;text-transform:uppercase}
+.beast .ex{color:var(--soft);font-size:12px;margin-bottom:4px}
+.beast .st{font-weight:700}
+.beast p{margin:4px 0}
+.beast button{margin-top:6px;border:1.5px solid var(--ink);background:#fff;border-radius:7px;padding:4px 10px;font-size:12.5px;font-weight:700}
+.beast.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+details.tierd{margin-bottom:10px}
+details.tierd summary{cursor:pointer;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:8px 0}
+
+/* companion */
+.comp-top{display:grid;grid-template-columns:1fr 100px;gap:14px;align-items:start;margin-bottom:12px}
+.radios{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-weight:700}
+.radios label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.radios input{width:18px;height:18px;margin:0;accent-color:var(--ink)}
+
+/* modal + toast */
+.modal{position:fixed;inset:0;background:rgba(20,20,20,.6);z-index:50;display:none;align-items:center;justify-content:center;padding:14px}
+.modal.on{display:flex}
+.card{background:#fff;border-radius:16px;max-width:620px;width:100%;max-height:92vh;overflow:auto;padding:22px}
+.card h2{margin:0 0 6px;font-size:24px}
+.steps{margin:10px 0 16px;padding-left:22px}
+.steps li{margin-bottom:6px}
+.classgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.classgrid button{border:2px solid var(--ink);background:#fff;border-radius:10px;padding:12px 8px;text-align:left}
+.classgrid button b{display:block;font-size:16px;text-transform:uppercase;letter-spacing:.05em}
+.classgrid button span{font-size:12px;color:var(--mid)}
+.classgrid button:hover{background:var(--accent-soft);border-color:var(--accent)}
+.modal-foot{margin-top:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mid);align-items:center}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:92vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.foot{max-width:1180px;margin:0 auto;padding:0 12px 30px;color:var(--soft);font-size:12.5px;text-align:center}
+
+/* ---------- responsive ---------- */
+@media (max-width:900px){
+  .cols{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr}
+  .defense{justify-content:center}
+  .traits{grid-template-columns:repeat(3,1fr)}
+  .g3{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  body{font-size:15px}
+  main{padding:10px 6px 50px}
+  .page{padding:12px 10px;border-radius:10px}
+  .head{grid-template-columns:1fr 78px}
+  .classbadge{grid-column:1/-1;border-radius:12px 34px 12px 12px}
+  .idgrid{grid-template-columns:1fr}
+  .g2{grid-template-columns:1fr}
+  .wgrid{grid-template-columns:1fr 1fr}
+  .wgrid .nm{grid-column:1/-1}
+  .brand small{display:none}
+  .tbtn{padding:7px 9px;font-size:13.5px}
+  .comp-top{grid-template-columns:1fr 86px}
+  .lvl{align-self:start;height:96px}
+  .trackrow .track{order:3;width:100%;flex-wrap:nowrap;gap:3px}
+  .trackrow .track.box button{flex:1;min-width:0;height:22px}
+}
+@media (max-width:420px){ .traits{grid-template-columns:repeat(2,1fr)} }
+
+/* ---------- print ---------- */
+@media print{
+  @page{size:letter;margin:10mm}
+  body{background:#fff;font-size:11px}
+  .topbar,.foot,.toast,.modal,.adj,.linkbtn,.fillbtn,.beast button,.noprint,.warn{display:none!important}
+  main{padding:0;max-width:none}
+  .page{display:block!important;box-shadow:none;padding:0;border-radius:0;break-after:page}
+  .page.np{display:none!important}
+  .cols{grid-template-columns:1fr 1.15fr}
+  .stats{grid-template-columns:auto 1fr}
+  .traits{grid-template-columns:repeat(6,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:1fr 1fr}
+  .head{grid-template-columns:200px 1fr 80px}
+  .idgrid{grid-template-columns:1fr 1fr}
+  .classbadge{grid-column:auto}
+  textarea{resize:none;overflow:hidden}
+  .section{margin-bottom:8px;padding:8px}
+  .sh{margin:-8px -8px 8px}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">Adventurer’s Sheet <small>Daggerheart™ Compatible</small></div>
+    <label class="cls">Class
+      <select id="classSel" aria-label="Choose your class"></select>
+    </label>
+    <button class="tbtn primary" id="btnSave" title="Download a backup file you can load later or on another device">⬇ Save to CSV</button>
+    <button class="tbtn" id="btnLoad" title="Load a character from a CSV backup">⬆ Load CSV</button>
+    <button class="tbtn" id="btnPrint" title="Print, or choose 'Save as PDF' in the print window">🖨 Print</button>
+    <button class="tbtn" id="btnNew" title="Start a fresh character">New</button>
+    <span class="saved" id="saved"></span>
+    <input type="file" id="fileIn" accept=".csv,text/csv" hidden>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+
+<main id="main"></main>
+
+<div class="foot">
+  Your sheet saves itself automatically in <b>this browser on this device</b>. To use another browser or device (or to keep a backup), press <b>Save to CSV</b>, then <b>Load CSV</b> on the other one.<br>
+  <span style="display:block;margin-top:8px">This product includes materials from the Daggerheart System Reference Document 2.0, © Critical Role, LLC. under the terms of the Darrington Press Community Gaming (DPCGL) License. More information can be found at <a href="https://www.daggerheart.com">https://www.daggerheart.com</a>. The SRD text has been reformatted and abridged to fit an interactive character sheet. There are no previous modifications by others. The license: <a href="https://darringtonpress.com/license">https://darringtonpress.com/license</a>.<br>Daggerheart™ Compatible. This is an unofficial fan-made tool and is not affiliated with or endorsed by Darrington Press or Critical Role.</span>
+</div>
+
+<div class="modal" id="welcome" role="dialog" aria-modal="true" aria-labelledby="wTitle">
+  <div class="card">
+    <h2 id="wTitle">Welcome, adventurer!</h2>
+    <ol class="steps">
+      <li><b>Pick your class</b> below. The sheet fills in that class’s features for you.</li>
+      <li><b>Tap any box</b> on the sheet to type in it. Tap the small boxes and circles to mark them, just like with a pencil.</li>
+      <li><b>It saves automatically</b> in this browser. Press <b>Save to CSV</b> to keep a backup or move to another device.</li>
+    </ol>
+    <div class="classgrid" id="classGrid"></div>
+    <div class="modal-foot">
+      <span>Already have a character saved as a CSV file?</span>
+      <button class="fillbtn" id="wLoad" style="margin:0">⬆ Load my CSV</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   CLASS DATA (from the Daggerheart System Reference Document 2.0, used under the DPCGL)
+   ===================================================================== */
+
+const CLASSES = {
+  bard:{name:"Bard",domains:"Grace & Codex",evasion:10,hp:5,
+    hope:"<b><i>Make a Scene:</i> Spend 3 Hope</b> to temporarily <i>Distract</i> a target within Close range, giving them a −2 penalty to their Difficulty.",
+    feature:`<h4>Rally</h4><p>Once per session, describe how you rally the party and give yourself and each of your allies a Rally Die. At level 1, your Rally Die is a <b>d6</b>. A PC can spend their Rally Die to roll it, adding the result to their action roll, reaction roll, damage roll, or to clear a number of Stress equal to the result. At the end of each session, clear all unspent Rally Dice.</p><p>At level 5, your Rally Die increases to a <b>d8</b>.</p>`,
+    either:["a romance novel","a letter never opened"],
+    bg:["Who from your community taught you to have such confidence in yourself?","You were in love once. Who did you adore, and how did they hurt you?","You’ve always looked up to another bard. Who are they, and why do you idolize them?"],
+    cn:["What made you realize we were going to be such good friends?","What do I do that annoys you?","Why do you grab my hand at night?"]},
+  druid:{name:"Druid",domains:"Sage & Arcana",evasion:10,hp:6,
+    hope:"<b><i>Evolution:</i> Spend 3 Hope</b> to transform into Beastform without marking a Stress. When you do, choose one trait to raise by +1 until you drop out of that Beastform.",
+    feature:`<h4>Beastform</h4><p>Mark a Stress to magically transform into a creature of your tier or lower from the Beastform list. You can drop out of this form at any time. While transformed, you can’t use weapons or cast spells from domain cards, but you can still use other features or abilities you have access to. Spells you cast before you transform stay active and last for their normal duration, and you can talk and communicate as normal. Additionally, you gain the Beastform’s features, add their Evasion bonus to your Evasion, and use the trait specified in their statistics for your attack. While you’re in a Beastform, your armor becomes part of your body and you mark Armor Slots as usual; when you drop out of a Beastform, those marked Armor Slots remain marked. If you mark your last Hit Point, you automatically drop out of this form.</p><h4>Wildtouch</h4><p>You can perform harmless, subtle effects that involve nature—such as causing a flower to rapidly grow, summoning a slight gust of wind, or starting a campfire—at will.</p>`,
+    either:["a small bag of rocks and bones","a strange pendant found in the dirt"],
+    bg:["Why was the community you grew up in so reliant on nature and its creatures?","Who was the first wild animal you bonded with? Why did your bond end?","Who has been trying to hunt you down? What do they want from you?"],
+    cn:["What did you confide in me that makes me leap into danger for you every time?","What animal do I say you remind me of?","What affectionate nickname have you given me?"]},
+  guardian:{name:"Guardian",domains:"Valor & Blade",evasion:9,hp:7,
+    hope:"<b><i>Frontline Tank:</i> Spend 3 Hope</b> to clear 2 Armor Slots.",
+    feature:`<h4>Unstoppable</h4><p>Once per long rest, you can become Unstoppable. You gain an Unstoppable Die. At level 1, your Unstoppable Die is a <b>d4</b>. Place it on this sheet in the space provided, starting with the 1 value facing up. After you make a damage roll that deals 1 or more Hit Points to a target, increase the Unstoppable Die value by one. When the die’s value would exceed its maximum value or when the scene ends, remove the die and drop out of Unstoppable. At level 5, your Unstoppable Die increases to a <b>d6</b>.</p><p>While Unstoppable, you gain the following benefits:</p><ul><li>You reduce the severity of physical damage by one threshold (Severe to Major, Major to Minor, Minor to None).</li><li>You add the current value of the Unstoppable Die to your damage roll.</li><li>You can’t be Restrained or Vulnerable.</li></ul>`,
+    extraField:["unstoppable_die","Unstoppable Die (current value)"],
+    either:["a totem from your mentor","a secret key"],
+    bg:["Who from your community did you fail to protect, and why do you still think of them?","You’ve been tasked with protecting something important and delivering it somewhere dangerous. What is it, and where does it need to go?","You consider an aspect of yourself to be a weakness. What is it, and how has it affected you?"],
+    cn:["How did I save your life the first time we met?","What small gift did you give me that you notice I always carry with me?","What lie have you told me about yourself that I absolutely believe?"]},
+  ranger:{name:"Ranger",domains:"Bone & Sage",evasion:12,hp:6,
+    hope:"<b><i>Hold Them Off:</i> Spend 3 Hope</b> when you succeed on an attack with a weapon to use that same roll against two additional adversaries within range of the attack.",
+    feature:`<h4>Ranger’s Focus</h4><p>Spend a Hope and make an attack against a target. On a success, deal your attack’s normal damage and temporarily make the attack’s target your Focus. Until this feature ends or you make a different creature your Focus, you gain the following benefits against your Focus:</p><ul><li>You know precisely what direction they are in.</li><li>When you deal damage to them, they must mark a Stress.</li><li>When you fail an attack against them, you can end your Ranger’s Focus feature to reroll your Duality Dice.</li></ul>`,
+    extraField:["focus_target","Current Focus"],
+    either:["a trophy from your first kill","a seemingly broken compass"],
+    bg:["A terrible creature hurt your community, and you’ve vowed to hunt them down. What are they, and what unique trail or sign do they leave behind?","Your first kill almost killed you, too. What was it, and what part of you was never the same after that event?","You’ve traveled many dangerous lands, but what is the one place you refuse to go?"],
+    cn:["What friendly competition do we have?","Why do you act differently when we’re alone than when others are around?","What threat have you asked me to watch for, and why are you worried about it?"]},
+  rogue:{name:"Rogue",domains:"Midnight & Grace",evasion:12,hp:6,
+    hope:"<b><i>Rogue’s Dodge:</i> Spend 3 Hope</b> to gain a +2 bonus to your Evasion until the next time an attack succeeds against you. Otherwise, this bonus lasts until your next rest.",
+    feature:`<h4>Cloaked</h4><p>Any time you would be <i>Hidden</i>, you are instead <i>Cloaked</i>. In addition to the benefits of the Hidden condition, while Cloaked you remain unseen if you are stationary when an adversary moves to where they would normally see you. After you make an attack or end a move within line of sight of an adversary, you are no longer Cloaked.</p><h4>Sneak Attack</h4><p>When you succeed on an attack while Cloaked or while an ally is within Melee range of your target, add a number of d6s equal to your tier to your damage roll.</p><p class="hint">Level 1 is Tier 1 · Levels 2–4 are Tier 2 · Levels 5–7 are Tier 3 · Levels 8–10 are Tier 4</p>`,
+    either:["a set of forgery tools","a grappling hook"],
+    bg:["What did you get caught doing that got you exiled from your home community?","You used to have a different life, but you’ve tried to leave it behind. Who from your past is still chasing you?","Who from your past were you most sad to say goodbye to?"],
+    cn:["What did I recently convince you to do that got us both in trouble?","What have I discovered about your past that I hold secret from the others?","Who do you know from my past, and how have they influenced your feelings about me?"]},
+  seraph:{name:"Seraph",domains:"Splendor & Valor",evasion:9,hp:7,
+    hope:"<b><i>Life Support:</i> Spend 3 Hope</b> to clear a Hit Point on an ally within Close range.",
+    feature:`<h4>Prayer Dice</h4><p>At the beginning of each session, roll a number of d4s equal to your subclass’s Spellcast trait and place them on this sheet in the space provided. These are your Prayer Dice. You can spend any number of Prayer Dice to aid yourself or an ally within Far range. You can use a spent die’s value to reduce incoming damage, add to a roll’s result after the roll is made, or gain Hope equal to the result. At the end of each session, clear all unspent Prayer Dice.</p>`,
+    extraField:["prayer_dice","Prayer Dice (write the numbers you rolled)"],
+    either:["a bundle of offerings","a sigil of your god"],
+    bg:["Which god did you devote yourself to? What incredible feat did they perform for you in a moment of desperation?","How did your appearance change after taking your oath?","In what strange or unique way do you communicate with your god?"],
+    cn:["What promise did you make me agree to, should you die on the battlefield?","Why do you ask me so many questions about my god?","You’ve told me to protect one member of our party above all others, even yourself. Who are they and why?"]},
+  sorcerer:{name:"Sorcerer",domains:"Arcana & Midnight",evasion:10,hp:6,
+    hope:"<b><i>Volatile Magic:</i> Spend 3 Hope</b> to reroll any number of your damage dice on an attack that deals magic damage.",
+    feature:`<h4>Arcane Sense</h4><p>You can sense the presence of magical people and objects within Close range.</p><h4>Minor Illusion</h4><p>Make a Spellcast Roll (10). On a success, you create a minor visual illusion no larger than yourself within Close range. This illusion is convincing to anyone at Close range or farther.</p><h4>Channel Raw Power</h4><p>Once per long rest, you can place a domain card from your loadout into your vault and choose to either:</p><ul><li>Gain Hope equal to the level of the card.</li><li>Enhance a spell that deals damage, gaining a bonus to your damage roll equal to twice the level of the card.</li></ul>`,
+    either:["a whispering orb","a family heirloom"],
+    bg:["What did you do that made the people in your community wary of you?","What mentor taught you to control your untamed magic, and why are they no longer able to guide you?","You have a deep fear you hide from everyone. What is it, and why does it scare you?"],
+    cn:["Why do you trust me so deeply?","What did I do that makes you cautious around me?","Why do we keep our shared past a secret?"]},
+  warrior:{name:"Warrior",domains:"Blade & Bone",evasion:11,hp:6,
+    hope:"<b><i>No Mercy:</i> Spend 3 Hope</b> to gain a +1 bonus to your attack rolls until your next rest.",
+    feature:`<h4>Attack of Opportunity</h4><p>When an adversary within Melee range attempts to leave that range, make a reaction roll using a trait of your choice against their Difficulty. Choose one effect on a success, or two if you critically succeed:</p><ul><li>They can’t move from where they are.</li><li>You deal damage to them equal to your primary weapon’s damage.</li><li>You move with them.</li></ul><h4>Combat Training</h4><p>You ignore burden when equipping weapons. When you deal physical damage, you gain a bonus to your damage roll equal to your level.</p>`,
+    either:["the drawing of a lover","a sharpening stone"],
+    bg:["Who taught you to fight, and why did they stay behind when you left home?","Somebody defeated you in battle years ago and left you to die. Who was it, and how did they betray you?","What legendary place have you always wanted to visit, and why is it so special?"],
+    cn:["We knew each other long before this party came together. How?","What mundane task do you usually help me with off the battlefield?","What fear am I helping you overcome?"]},
+  wizard:{name:"Wizard",domains:"Codex & Splendor",evasion:11,hp:5,
+    hope:"<b><i>Not This Time:</i> Spend 3 Hope</b> to force an adversary within Far range to reroll an attack or damage roll.",
+    feature:`<h4>Prestidigitation</h4><p>You can perform harmless, subtle magical effects at will. For example, you can change an object’s color, create a smell, light a candle, cause a tiny object to float, illuminate a room, or repair a small object.</p><h4>Strange Patterns</h4><p>Choose a number between 1 and 12. When you roll that number on a Duality Die, gain a Hope or clear a Stress. You can change this number when you take a long rest.</p>`,
+    extraField:["strange_number","My Strange Patterns number (1–12)"],
+    either:["a book you’re trying to translate","a tiny, harmless elemental pet"],
+    bg:["What responsibilities did your community once count on you for? How did you let them down?","You’ve spent your life searching for a book or object of great significance. What is it, and why is it so important to you?","You have a powerful rival. Who are they, and why are you so determined to defeat them?"],
+    cn:["What favor have I asked of you that you’re not sure you can fulfill?","What weird hobby or strange fascination do we both share?","What secret about yourself have you entrusted only to me?"]},
+  blank:{name:"Adventurer",domains:"Blank Sheet",evasion:"",hp:6,blank:true}
+};
+const CLASS_ORDER = ["bard","druid","guardian","ranger","rogue","seraph","sorcerer","warrior","wizard","blank"];
+
+const TRAITS = [
+  ["agi","Agility","Sprint · Leap · Maneuver"],["str","Strength","Lift · Smash · Grapple"],
+  ["fin","Finesse","Control · Hide · Tinker"],["ins","Instinct","Perceive · Sense · Navigate"],
+  ["pre","Presence","Charm · Perform · Deceive"],["kno","Knowledge","Recall · Analyze · Comprehend"]
+];
+
+const TIERS = [
+  {t:2,lv:"Levels 2–4",gain:"At level 2, gain an additional Experience at +2 and gain a +1 bonus to your Proficiency.",
+   choose:"Choose two options from the list below and mark them.",dom:"(up to level 4)",extra:false},
+  {t:3,lv:"Levels 5–7",gain:"At level 5, gain an additional Experience at +2 and clear all marks on character traits. Then gain a +1 bonus to your Proficiency.",
+   choose:"Choose two options from the list below or any from the previous tier and mark them.",dom:"(up to level 7)",extra:true},
+  {t:4,lv:"Levels 8–10",gain:"At level 8, gain an additional Experience at +2 and clear all marks on character traits. Then gain a +1 bonus to your Proficiency.",
+   choose:"Choose two options from the list below or any from the previous tier and mark them.",dom:"",extra:true}
+];
+function tierOptions(t){
+  const o = [
+    [3,"Gain a +1 bonus to two unmarked character traits and mark them."],
+    [2,"Permanently gain one Hit Point slot."],
+    [2,"Permanently gain one Stress slot."],
+    [1,"Permanently gain a +1 bonus to two Experiences."],
+    [1,"Choose an additional domain card of your level or lower from a domain you have access to"+(t.dom?" "+t.dom:"")+"."],
+    [1,"Permanently gain a +1 bonus to your Evasion."]
+  ];
+  if(t.extra){
+    o.push([1,"Take an upgraded subclass card. Then cross out the multiclass option for this tier."]);
+    o.push(["W","Increase your Proficiency by +1. <span class='hint'>(uses both picks)</span>"]);
+    o.push(["W","Multiclass: Choose an additional class for your character, then cross out an unused “Take an upgraded subclass card” and the other multiclass option on this sheet. <span class='hint'>(uses both picks)</span>"]);
+  }
+  return o;
+}
+
+const TRAINING = [
+  ["intel",3,"<b>Intelligent:</b> Your companion gains a permanent +1 bonus to a Companion Experience of your choice."],
+  ["light",1,"<b>Light in the Dark:</b> Use this as an additional Hope slot your character can mark. <span class='hint'>(adds a 7th Hope diamond)</span>"],
+  ["comfort",1,"<b>Creature Comfort:</b> Once per rest, when you take time during a quiet moment to give your companion love and attention, you can gain a Hope or you can both clear a Stress."],
+  ["armored",1,"<b>Armored:</b> When your companion takes damage, you can mark one of your Armor Slots instead of marking one of their Stress."],
+  ["vicious",3,"<b>Vicious:</b> Increase your companion’s damage dice or range by one step (d6 to d8, Close to Far, etc.)."],
+  ["resilient",3,"<b>Resilient:</b> Your companion gains an additional Stress slot."],
+  ["bonded",1,"<b>Bonded:</b> When you mark your last Hit Point, your companion rushes to your side to comfort you. Roll a number of d6s equal to the unmarked Stress slots they have and mark them. If any roll a 6, your companion helps you up. Clear your last Hit Point and return to the scene."],
+  ["aware",3,"<b>Aware:</b> Your companion gains a permanent +2 bonus to their Evasion."]
+];
+
+/* Druid beastforms: [name, examples, stats, attack, advantages, features-html] */
+const BEASTS = [
+ {tier:"Tier 1",list:[
+  ["Agile Scout","Fox, Mouse, Weasel, etc.","Agility +1 | Evasion +2","Melee Agility d4 phy","deceive, locate, sneak","<b>Agile:</b> Your movement is silent, and you can spend a Hope to move up to Far range without rolling.<br><b>Fragile:</b> When you take Major or greater damage, you drop out of Beastform."],
+  ["Household Friend","Cat, Dog, Rabbit, etc.","Instinct +1 | Evasion +2","Melee Instinct d6 phy","climb, locate, protect","<b>Companion:</b> When you Help an Ally, you can roll a d8 as your advantage die.<br><b>Fragile:</b> When you take Major or greater damage, you drop out of Beastform."],
+  ["Nimble Grazer","Deer, Gazelle, Goat, etc.","Agility +1 | Evasion +3","Melee Agility d6 phy","leap, sneak, sprint","<b>Elusive Prey:</b> When an attack roll against you would succeed, you can mark a Stress and roll a d4. Add the result to your Evasion against this attack.<br><b>Fragile:</b> When you take Major or greater damage, you drop out of Beastform."],
+  ["Pack Predator","Coyote, Hyena, Wolf, etc.","Strength +2 | Evasion +1","Melee Strength d8+2 phy","attack, sprint, track","<b>Hobbling Strike:</b> When you succeed on an attack against a target within Melee range, you can mark a Stress to make the target temporarily Vulnerable.<br><b>Pack Hunting:</b> When you succeed on an attack against the same target as an ally who acts immediately before you, add a d8 to your damage roll."],
+  ["Aquatic Scout","Eel, Fish, Octopus, etc.","Agility +1 | Evasion +2","Melee Agility d4 phy","navigate, sneak, swim","<b>Aquatic:</b> You can breathe and move naturally underwater.<br><b>Fragile:</b> When you take Major or greater damage, you drop out of Beastform."],
+  ["Stalking Arachnid","Tarantula, Wolf Spider, etc.","Finesse +1 | Evasion +2","Melee Finesse d6+1 phy","attack, climb, sneak","<b>Venomous Bite:</b> When you succeed on an attack against a target within Melee range, the target becomes temporarily Poisoned. A Poisoned creature takes 1d10 direct physical damage each time they act.<br><b>Webslinger:</b> You can create a strong web material useful for both adventuring and battle. The web is resilient enough to support one creature. You can temporarily Restrain a target within Close range by succeeding on a Finesse Roll against them."]
+ ]},
+ {tier:"Tier 2",list:[
+  ["Armored Sentry","Armadillo, Pangolin, Turtle, etc.","Strength +1 | Evasion +1","Melee Strength d8+2 phy","dig, locate, protect","<b>Armored Shell:</b> Your hardened exterior gives you resistance to physical damage. Additionally, mark an Armor Slot to retract into your shell. While in your shell, physical damage is reduced by a number equal to your Armor Score (after applying resistance), but you can’t perform other actions without leaving this form.<br><b>Cannonball:</b> Mark a Stress to allow an ally to throw or launch you at an adversary. To do so, the ally makes an attack roll using Agility or Strength (their choice) against a target within Close range. On a success, the adversary takes d12+2 physical damage using the thrower’s Proficiency. You can spend a Hope to target an additional adversary within Very Close range of the first. The second target takes half the damage dealt to the first target."],
+  ["Powerful Beast","Bear, Bull, Moose, etc.","Strength +3 | Evasion +1","Melee Strength d10+4 phy","navigate, protect, scare","<b>Rampage:</b> When you roll a 1 on a damage die, you can roll a d10 and add the result to the damage roll. Additionally, before you make an attack roll, you can mark a Stress to gain a +1 bonus to your Proficiency for that attack.<br><b>Thick Hide:</b> You gain a +2 bonus to your damage thresholds."],
+  ["Mighty Strider","Camel, Horse, Zebra, etc.","Agility +1 | Evasion +2","Melee Agility d8+1 phy","leap, navigate, sprint","<b>Carrier:</b> You can carry up to two willing allies with you when you move.<br><b>Trample:</b> Mark a Stress to move up to Close range in a straight line and make an attack against all targets within Melee range of the line. Targets you succeed against take d8+1 physical damage using your Proficiency and are temporarily Vulnerable."],
+  ["Striking Serpent","Cobra, Rattlesnake, Viper, etc.","Finesse +1 | Evasion +2","Very Close Finesse d8+4 phy","climb, deceive, sprint","<b>Venomous Strike:</b> Make an attack against any number of targets within Very Close range. On a success, a target is temporarily Poisoned. A Poisoned creature takes 1d10 direct physical damage each time they act.<br><b>Warning Hiss:</b> Mark a Stress to force any number of targets within Melee range to move back to Very Close range."],
+  ["Pouncing Predator","Cheetah, Lion, Panther, etc.","Instinct +1 | Evasion +3","Melee Instinct d8+6 phy","attack, climb, sneak","<b>Fleet:</b> Spend a Hope to move up to Far range without rolling.<br><b>Takedown:</b> Mark a Stress to move into Melee range of a target and make an attack roll against them. On a success, you gain a +2 bonus to your Proficiency for this attack and the target must mark a Stress."],
+  ["Winged Beast","Hawk, Owl, Raven, etc.","Finesse +1 | Evasion +3","Melee Finesse d4+2 phy","deceive, locate, scare","<b>Bird’s-Eye View:</b> You can fly at will. Once per rest while you are airborne, you can ask the GM a question about the scene below you without needing to roll. The first time a character makes a roll to act on this information, they gain advantage on the roll.<br><b>Hollow Bones:</b> You gain a −2 penalty to your damage thresholds."]
+ ]},
+ {tier:"Tier 3",list:[
+  ["Great Predator","Dire Wolf, Velociraptor, Sabertooth Tiger, etc.","Strength +2 | Evasion +2","Melee Strength d12+8 phy","attack, sneak, sprint","<b>Carrier:</b> You can carry up to two willing allies with you when you move.<br><b>Vicious Maul:</b> When you succeed on an attack against a target, you can spend a Hope to make them temporarily Vulnerable and gain a +1 bonus to your Proficiency for this attack."],
+  ["Mighty Lizard","Alligator, Crocodile, Gila Monster, etc.","Instinct +2 | Evasion +1","Melee Instinct d10+7 phy","attack, sneak, track","<b>Physical Defense:</b> You gain a +3 bonus to your damage thresholds.<br><b>Snapping Strike:</b> When you succeed on an attack against a target within Melee range, you can spend a Hope to clamp that opponent in your jaws, making them temporarily Restrained and Vulnerable."],
+  ["Great Winged Beast","Giant Eagle, Falcon, etc.","Finesse +2 | Evasion +3","Melee Finesse d8+6 phy","deceive, distract, locate","<b>Bird’s-Eye View:</b> You can fly at will. Once per rest while you are airborne, you can ask the GM a question about the scene below you without needing to roll. The first time a character makes a roll to act on this information, they gain advantage on the roll.<br><b>Carrier:</b> You can carry up to two willing allies with you when you move."],
+  ["Aquatic Predator","Dolphin, Orca, Shark, etc.","Agility +2 | Evasion +4","Melee Agility d10+6 phy","attack, swim, track","<b>Aquatic:</b> You can breathe and move naturally underwater.<br><b>Vicious Maul:</b> When you succeed on an attack against a target, you can spend a Hope to make them temporarily Vulnerable and gain a +1 bonus to your Proficiency for this attack."],
+  ["Legendary Beast","Upgraded Tier 1 Options","","","","<b>Evolved:</b> Pick a Tier 1 Beastform option and become a larger, more powerful version of that creature. While you’re in this form, you retain all traits and features from the original form and gain the following bonuses:<ul><li>A +6 bonus to damage rolls</li><li>A +1 bonus to the trait used by this form</li><li>A +2 bonus to Evasion</li></ul>"],
+  ["Legendary Hybrid","Griffon, Sphinx, etc.","Strength +2 | Evasion +3","Melee Strength d10+8 phy","","<b>Hybrid Features:</b> To transform into this creature, mark an additional Stress. Choose any two Beastform options from Tiers 1–2. Choose a total of four advantages and two features from those options."]
+ ]},
+ {tier:"Tier 4",list:[
+  ["Massive Behemoth","Elephant, Mammoth, Rhinoceros, etc.","Strength +3 | Evasion +1","Melee Strength d12+12 phy","locate, protect, scare, sprint","<b>Carrier:</b> You can carry up to four willing allies with you when you move.<br><b>Demolish:</b> Spend a Hope to move up to Far range in a straight line and make an attack against all targets within Melee range of the line. Targets you succeed against take d8+10 physical damage using your Proficiency and are temporarily Vulnerable.<br><b>Undaunted:</b> You gain a +2 bonus to all your damage thresholds."],
+  ["Terrible Lizard","Brachiosaurus, Tyrannosaurus, etc.","Strength +3 | Evasion +2","Melee Strength d12+10 phy","attack, deceive, scare, track","<b>Devastating Strikes:</b> When you deal Severe damage to a target within Melee range, you can mark a Stress to force them to mark an additional Hit Point.<br><b>Massive Stride:</b> You can move up to Far range without rolling. You ignore rough terrain (at the GM’s discretion) due to your size."],
+  ["Mythic Aerial Hunter","Dragon, Pterodactyl, Roc, Wyvern, etc.","Finesse +3 | Evasion +4","Melee Finesse d10+11 phy","attack, deceive, locate, navigate","<b>Carrier:</b> You can carry up to three willing allies with you when you move.<br><b>Deadly Raptor:</b> You can fly at will and move up to Far range as part of your action. When you move in a straight line into Melee range of a target from at least Close range and make an attack against that target in the same action, you can reroll all damage dice that rolled a result lower than your Proficiency."],
+  ["Epic Aquatic Beast","Giant Squid, Whale, etc.","Agility +3 | Evasion +3","Melee Agility d10+10 phy","locate, protect, scare, track","<b>Ocean Master:</b> You can breathe and move naturally underwater. When you succeed on an attack against a target within Melee range, you can temporarily Restrain them.<br><b>Unyielding:</b> When you would mark an Armor Slot, roll a d6. On a result of 5 or higher, reduce the severity by one threshold without marking an Armor Slot."],
+  ["Mythic Beast","Upgraded Tier 1 or Tier 2 Options","","","","<b>Evolved:</b> Pick a Tier 1 or Tier 2 Beastform option and become a larger, more powerful version of that creature. While you’re in this form, you retain all traits and features from the original form and gain the following bonuses:<ul><li>A +9 bonus to damage rolls</li><li>A +2 bonus to the trait used by this form</li><li>A +3 bonus to Evasion</li><li>Your damage die increases by one size (d6 becomes d8, d8 becomes d10, etc.)</li></ul>"],
+  ["Mythic Hybrid","Chimera, Cockatrice, Manticore, etc.","Strength +3 | Evasion +2","Melee Strength d12+10 phy","","<b>Hybrid Features:</b> To transform into this creature, mark 2 additional Stress. Choose any three Beastform options from Tiers 1–3. Choose a total of five advantages and three features from those options."]
+ ]}
+];
+
+/* =====================================================================
+   STATE + STORAGE
+   ===================================================================== */
+const STORE_KEY = "daggerheart-sheet-v1";
+const FORMAT = "daggerheart-sheet-v1";
+let s = {};             // all sheet values: { fieldId: string }
+let tab = "sheet";
+let storageOK = true;
+
+function cls(){ return CLASSES[s.cls] || CLASSES.blank; }
+function num(v, d){ const n = parseInt(v,10); return isNaN(n) ? d : n; }
+
+function applyDefaults(){
+  const c = cls();
+  const d = {level:"1", prof:"1", hp_max:String(c.hp), stress_max:"6", comp_evasion:"10", comp_stress_max:"3", comp_die:"d6", comp_range:"Melee", comp_type:"phy"};
+  if(c.evasion !== "") d.evasion = String(c.evasion);
+  for(const k in d) if(s[k] === undefined) s[k] = d[k];
+}
+
+function load(){
+  try{ const raw = localStorage.getItem(STORE_KEY); if(raw) s = JSON.parse(raw) || {}; }
+  catch(e){ storageOK = false; }
+}
+let saveTimer = null;
+function scheduleSave(){
+  setSaved("Saving…");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 300);
+}
+function saveNow(){
+  clearTimeout(saveTimer); saveTimer = null;
+  if(!storageOK){ setSaved("⚠ Not saved"); return; }
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(s)); setSaved("✓ Saved"); }
+  catch(e){ storageOK = false; setSaved("⚠ Not saved"); render(); }
+}
+function setSaved(t){ document.getElementById("saved").textContent = t; }
+window.addEventListener("pagehide", ()=>{ if(saveTimer) saveNow(); });
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden && saveTimer) saveNow(); });
+
+/* =====================================================================
+   HTML BUILDERS
+   ===================================================================== */
+const esc = t => String(t).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+const strip = h => h.replace(/<[^>]+>/g,"");
+const inp = (k, ph="", extra="") => `<input type="text" data-k="${k}" placeholder="${esc(ph)}" ${extra}>`;
+const numIn = (k, ph="", extra="") => inp(k, ph, `inputmode="numeric" ${extra}`);
+const fld = (k, label, ph="") => `<label class="fld"><span>${label}</span>${inp(k, ph)}</label>`;
+const tfld = (k, label, ph="", rows=3) => `<label class="fld"><span>${label}</span><textarea data-k="${k}" rows="${rows}" placeholder="${esc(ph)}"></textarea></label>`;
+const chk = (k, label) => `<label class="chk"><input type="checkbox" data-k="${k}">${label}</label>`;
+const track = (k, kind, label) => `<div class="track ${kind}" data-track="${k}" role="group" aria-label="${esc(label)}"></div>`;
+const adj = k => `<span class="adj noprint"><button data-adj="${k}" data-d="-1" title="Remove a slot" aria-label="Remove a slot">−</button><button data-adj="${k}" data-d="1" title="Add a slot (when you level up)" aria-label="Add a slot">+</button></span>`;
+const section = (title, body, extraHead="") => `<section class="section"><div class="sh">${title}${extraHead}</div>${body}</section>`;
+
+function weaponBlock(p, title, inv){
+  return `<div class="weap">
+    <div class="wtitle">${title}${inv ? `<span style="margin-left:auto;display:flex;gap:12px">${chk(p+"_pri","Primary")}${chk(p+"_sec","Secondary")}</span>` : ""}</div>
+    <div class="wgrid">
+      <label class="fld nm"><span>Name</span>${inp(p+"_name","e.g. Longsword")}</label>
+      <label class="fld"><span>Trait &amp; Range</span>${inp(p+"_trait","e.g. Agility Melee")}</label>
+      <label class="fld"><span>Damage Dice &amp; Type</span>${inp(p+"_dmg","e.g. d10+3 phy")}</label>
+      <label class="fld full"><span>Feature</span><textarea class="line" rows="1" data-k="${p}_feat" placeholder="e.g. Two-Handed"></textarea></label>
+    </div></div>`;
+}
+
+function buildSheet(){
+  const c = cls();
+  const extra = c.extraField ? `<div style="margin-top:10px">${fld(c.extraField[0], c.extraField[1])}</div>` : "";
+  return `
+  ${!storageOK ? `<div class="warn">⚠ This browser is blocking automatic saving (this can happen in private/incognito windows). Your changes will be lost when you close this tab, so use <b>Save to CSV</b>.</div>` : ""}
+  <div class="head">
+    <div class="classbadge"><div class="cn">${esc(c.name)}</div><div class="dm">${esc(c.domains)}</div></div>
+    <div class="idgrid">
+      ${fld("name","Name","Your character’s name")}
+      ${fld("pronouns","Pronouns","e.g. she/her, they/them")}
+      ${fld("heritage","Heritage","Ancestry + Community")}
+      ${fld("subclass", c.blank ? "Class &amp; Subclass" : "Subclass", c.blank ? "e.g. Bard – Troubadour" : "Your subclass")}
+    </div>
+    <label class="lvl">${numIn("level","1",'aria-label="Level"')}<span>Level</span></label>
+  </div>
+
+  <div class="stats">
+    <div class="defense">
+      <div class="shieldbox"><div class="big">${numIn("evasion", c.evasion===""?"10":String(c.evasion), 'aria-label="Evasion"')}</div><span class="tag">Evasion</span><span class="hint">${c.evasion===""?"Class starting value":"Start at "+c.evasion}</span></div>
+      <div class="shieldbox"><div class="big">${numIn("armor","0",'aria-label="Armor score"')}</div><span class="tag">Armor</span><span class="hint">Score</span></div>
+      <div class="armorslots"><span class="lbl">Armor slots</span>${track("armor_marked","shield","Armor slots")}<span class="hint" id="armorHint"></span></div>
+    </div>
+    <div class="traits">
+      ${TRAITS.map(([k,n,sk])=>`<div class="trait"><div class="tt">${n}<input type="checkbox" class="mark" data-k="tm_${k}" title="Marked (for leveling up)" aria-label="${n} marked"></div>${inp("t_"+k,"+0",`aria-label="${n}" maxlength="3"`)}<div class="sk">${sk.replace(/ · /g,"<br>")}</div></div>`).join("")}
+    </div>
+  </div>
+
+  <div class="cols">
+    <div>
+      ${section("Damage &amp; Health", `
+        <p class="sub">Add your current level to your damage thresholds. <button class="linkbtn" data-act="thresholds">Fill in for me</button></p>
+        <div class="thr">
+          <div class="dm">Minor Damage<small>Mark 1 HP</small></div>
+          ${numIn("thr_major","#",'aria-label="Major threshold"')}
+          <div class="dm">Major Damage<small>Mark 2 HP</small></div>
+          ${numIn("thr_severe","#",'aria-label="Severe threshold"')}
+          <div class="dm">Severe Damage<small>Mark 3 HP</small></div>
+        </div>
+        <div class="trackrow"><span class="lbl">HP</span>${track("hp","box","Hit points")}${adj("hp_max")}</div>
+        <div class="trackrow"><span class="lbl">Stress</span>${track("stress","box","Stress")}${adj("stress_max")}</div>
+        <p class="hint" style="margin:4px 0 0">Tap a box to mark it. Tap the last marked box again to clear it. Dashed boxes are extra slots you can unlock with <b>+</b> when you level up.</p>`)}
+      ${section("Hope", `
+        <p class="sub">Spend a Hope to use an experience or help an ally.</p>
+        ${track("hope","diamond","Hope")}
+        <div class="ro" style="margin-top:10px">${c.blank ? tfld("hope_feature","Hope Feature","Your class’s Hope feature",2) : `<p>${c.hope}</p>`}</div>`)}
+      ${section("Experience", `<div class="exp">${[1,2,3,4,5].map(i=>inp("exp"+i+"_name", i<3?"e.g. Former Sailor":"")+inp("exp"+i+"_val", i<3?"+2":"", 'aria-label="Experience bonus"')).join("")}</div>`)}
+      ${section("Gold", `<div class="gold">
+        <div><span class="lbl">Handfuls</span>${track("gold_h","pip","Handfuls of gold")}</div>
+        <div><span class="lbl">Bags</span>${track("gold_b","bag","Bags of gold")}</div>
+        <div><span class="lbl">Chest</span>${track("gold_c","chest","Chest of gold")}</div></div>
+        <p class="hint" style="margin:6px 0 0">10 handfuls = 1 bag. 10 bags = 1 chest.</p>`)}
+      ${section("Class Feature", (c.blank ? tfld("class_feature","Class Feature(s)","Write your class feature here",6) : `<div class="ro">${c.feature}</div>`) + extra)}
+    </div>
+    <div>
+      ${section("Active Weapons", `
+        <div class="prof"><span class="lbl">Proficiency</span>${track("prof","pip","Proficiency")}</div>
+        ${weaponBlock("w1","Primary")}
+        ${weaponBlock("w2","Secondary")}`)}
+      ${section("Active Armor", `<div class="wgrid">
+        <label class="fld nm"><span>Name</span>${inp("ar_name","e.g. Leather Armor")}</label>
+        <label class="fld"><span>Base Thresholds</span>${inp("ar_thr","e.g. 6/13")}</label>
+        <label class="fld"><span>Base Score</span>${numIn("ar_score","e.g. 3")}</label>
+        <label class="fld full"><span>Feature</span><textarea class="line" rows="1" data-k="ar_feat"></textarea></label></div>`)}
+      ${section("Inventory", `<textarea class="box" data-k="inventory" rows="6" placeholder="Torch, 50 feet of rope, basic supplies, potions…"></textarea>
+        ${weaponBlock("iw1","Inventory Weapon",true)}
+        ${weaponBlock("iw2","Inventory Weapon",true)}`)}
+      ${section("Notes", `<textarea class="box" data-k="notes" rows="6" placeholder="Domain cards, subclass features, ancestry &amp; community features, conditions, anything else…"></textarea>`)}
+    </div>
+  </div>`;
+}
+
+function tierBlock(t){
+  return `<div class="tier"><div class="th">TIER ${t.t}: ${t.lv.toUpperCase()}</div>
+    <div class="tg">${t.gain}</div><div class="tc">${t.choose}</div>
+    ${tierOptions(t).map(([n,txt],i)=>{
+      const k = `lv${t.t}_${i}`;
+      const boxes = n==="W" ? `<label class="wide" title="Uses both of your picks"><input type="checkbox" data-k="${k}" aria-label="${esc(strip(txt))}"></label>`
+        : Array.from({length:n},(_,j)=>`<input type="checkbox" data-k="${k}_${j}" aria-label="${esc(strip(txt))}">`).join("");
+      return `<div class="opt"><div class="bx">${boxes}</div><div>${txt}</div></div>`;
+    }).join("")}
+    <div class="tf">Update your level and adjust your damage thresholds accordingly. Take an additional domain card of your level or lower from a domain you have access to.</div></div>`;
+}
+
+function buildGuide(){
+  const c = cls();
+  const tiers = `<div class="g3" style="margin-top:4px">${TIERS.map(tierBlock).join("")}</div>`;
+  if(c.blank){
+    return `<p class="intro">Level-up choices. Pick a class at the top to see its background and connection questions.</p>
+      ${section("Background &amp; Connections", `<div class="g2">${tfld("bg_free","Background","Your character’s story",6)}${tfld("cn_free","Connections","How you know the other characters",6)}</div>`)}
+      ${tiers}`;
+  }
+  const qa = (pfx, list) => list.map((q,i)=>`<div class="qa"><p>${esc(q)}</p><textarea class="box" data-k="${pfx}${i+1}" rows="2" placeholder="Your answer…"></textarea></div>`).join("");
+  return `<p class="intro">Answer your background questions, ask your connection questions, and mark your level-up choices here.</p>
+  <div class="g2">
+    ${section("Starting Inventory", `<div class="ro">
+      <h4>Take:</h4><p>a torch, 50 feet of rope, basic supplies, and a handful of gold</p>
+      <h4>Then choose between:</h4><p>a Minor Health Potion <b>OR</b> a Minor Stamina Potion</p>
+      <h4>And either:</h4><p>${c.either[0]} <b>OR</b> ${c.either[1]}</p>
+</div>`)}
+    ${section("Character Description", `<p class="sub">Describe your character’s clothes, eyes, body, skin, and attitude, or anything else.</p>
+      <textarea class="box" data-k="desc" rows="3" placeholder="My character looks like…"></textarea>`)}
+  </div>
+  <div class="g2">
+    ${section("Background Questions", `<p class="sub">Answer any of the following background questions. You can also create your own questions.</p>${qa("bg",c.bg)}<p class="hint">Then work with the GM to generate two starting Experiences for your character.</p>`)}
+    ${section("Connections", `<p class="sub">Ask your fellow players one of the following questions for their character to answer, or create your own questions.</p>${qa("cn",c.cn)}`)}
+  </div>
+  ${tiers}`;
+}
+
+function buildCompanion(){
+  return `<div class="comp-top">
+      <div>
+        ${fld("comp_name","Companion Name","e.g. Biscuit")}
+        <div style="margin-top:8px">${tfld("comp_desc","What kind of animal is your companion?","Work with the GM to decide what kind of animal you have as your companion.",2)}</div>
+      </div>
+      <div class="shieldbox" style="width:auto"><div class="big">${numIn("comp_evasion","10",'aria-label="Companion evasion"')}</div><span class="tag">Evasion</span><span class="hint">Start at 10</span></div>
+    </div>
+    <p class="hint">Create two Experiences for your companion based on their training and the history you have together. Then describe their standard attack below. Their damage starts at d6 and their range starts at Melee.</p>
+    <div class="g2">
+      <div>
+        ${section("Companion Experience", `<p class="sub">Start with +2 in two Experiences. Whenever you gain a new Experience, your companion also gains one. All new Experiences start at +2.</p>
+          <div class="exp">${[1,2,3,4,5].map(i=>inp("cexp"+i+"_name", i<3?"e.g. Loyal Until the End":"")+inp("cexp"+i+"_val", i<3?"+2":"")).join("")}</div>
+          <p class="hint">Examples: Bold Distraction, Expert Climber, Fetch, Friendly, Guardian of the Forest, Horrifying, Intimidating, Loyal Until the End, Navigation, Nimble, Nobody Left Behind, On High Alert, Protective, Royal Companion, Scout, Service Animal, Trusted Mount, Vigilant, We Always Find Them, You Can’t Hit What You Can’t Find</p>
+          <p class="hint">Make a <b>Spellcast Roll</b> to connect with your companion and command them to take action. <b>Spend a Hope</b> to add an applicable Companion Experience to the roll. On a success with Hope, if your next action builds on their success, you gain advantage on the roll.</p>`)}
+        ${section("Attack &amp; Damage", `
+          ${fld("comp_attack","Standard Attack","e.g. Bite, Claws")}
+          <div style="margin:10px 0 6px" class="radios"><span class="lbl">Damage</span>${["d6","d8","d10","d12"].map(d=>`<label><input type="radio" name="comp_die" data-k="comp_die" value="${d}">${d}</label>`).join("")}</div>
+          <div class="radios" style="margin-bottom:8px"><span class="lbl">Type</span>${["phy","mag"].map(d=>`<label><input type="radio" name="comp_type" data-k="comp_type" value="${d}">${d}</label>`).join("")}</div>
+          ${fld("comp_range","Range","Melee")}
+          <p class="hint">When you command your companion to attack, they gain any benefits that would normally only apply to you (such as the effects of “Ranger’s Focus”). On a success, their damage roll uses your Proficiency and their damage die.</p>`)}
+        ${section("Stress", `<div class="trackrow"><span class="lbl">Stress</span>${track("comp_stress","box","Companion stress")}${adj("comp_stress_max")}</div>
+          <p class="hint">When your companion would take any amount of damage, they mark a Stress. When they mark their last Stress, they drop out of the scene (by hiding, fleeing, or a similar action). They remain unavailable until the start of your next long rest, where they return with 1 Stress cleared. When you choose a downtime move that clears Stress on yourself, your companion clears an equal number of Stress.</p>`)}
+      </div>
+      <div>
+        ${section("Training", `<p class="sub">When your character levels up, choose one available option for your companion from the following list and mark it here.</p>
+          ${TRAINING.map(([k,n,txt])=>`<div class="opt"><div class="bx">${Array.from({length:n},(_,j)=>`<input type="checkbox" data-k="tr_${k}_${j}" aria-label="${esc(strip(txt))}">`).join("")}</div><div style="font-style:normal">${txt}</div></div>`).join("")}`)}
+      </div>
+    </div>`;
+}
+
+function buildBeasts(){
+  const active = s.beast_active || "";
+  return `${section("Current Beastform", `<div class="g2">${fld("beast_active","Active Beastform","None. Tap “Transform” on a card below.")}<div class="ro hint" style="align-self:end">Beastform: <b>Mark a Stress</b> to transform into a creature of your tier or lower. Level 1 is Tier 1 · Levels 2–4 Tier 2 · 5–7 Tier 3 · 8–10 Tier 4.</div></div>`)}
+  ${BEASTS.map((t,ti)=>`<details class="tierd" ${ti<2?"open":""}><summary>${t.tier}</summary><div class="beasts">
+    ${t.list.map(b=>`<div class="beast ${active===b[0]?"active":""}"><h5>${b[0]}</h5><div class="ex">(${b[1]})</div>
+      ${b[2]?`<div class="st">${b[2]}</div>`:""}${b[3]?`<div>${b[3]}</div>`:""}${b[4]?`<div><i>Gain advantage on:</i> ${b[4]}</div>`:""}
+      <p>${b[5]}</p><button data-beast="${esc(b[0])}">${active===b[0]?"Drop out":"Transform"}</button></div>`).join("")}
+  </div></details>`).join("")}`;
+}
+
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+function pages(){
+  const p = [["sheet","Character Sheet"],["guide", cls().blank ? "Level Up" : "Questions & Level Up"]];
+  if(s.cls==="ranger") p.push(["companion","Companion"]);
+  if(s.cls==="druid") p.push(["beasts","Beastforms"]);
+  return p;
+}
+
+function render(){
+  applyDefaults();
+  const p = pages();
+  if(!p.some(x=>x[0]===tab)) tab = "sheet";
+  document.getElementById("tabs").innerHTML = p.map(([id,n])=>`<button class="tab ${tab===id?"on":""}" data-tab="${id}">${n}</button>`).join("");
+  const builders = {sheet:buildSheet, guide:buildGuide, companion:buildCompanion, beasts:buildBeasts};
+  document.getElementById("main").innerHTML = p.map(([id])=>`<div class="page ${tab===id?"on":""} ${id==="beasts"?"np":""}" id="page-${id}">${builders[id]()}</div>`).join("");
+  document.getElementById("classSel").value = s.cls || "blank";
+  fill();
+}
+
+function fill(){
+  document.querySelectorAll("[data-k]").forEach(el=>{
+    const v = s[el.dataset.k];
+    if(el.type==="checkbox") el.checked = v==="1";
+    else if(el.type==="radio") el.checked = (v===el.value);
+    else el.value = v ?? "";
+  });
+  document.querySelectorAll("textarea").forEach(autosize);
+  updateTracks();
+}
+
+function trackInfo(k){
+  switch(k){
+    case "hp": return {total:12, active:num(s.hp_max,6)};
+    case "stress": return {total:12, active:num(s.stress_max,6)};
+    case "armor_marked": return {total:12, active:Math.min(12, Math.max(0, num(s.armor,0)))};
+    case "hope": { const n = (s.cls==="ranger" && s.tr_light_0==="1") ? 7 : 6; return {total:n, active:n}; }
+    case "prof": return {total:6, active:6};
+    case "gold_h": case "gold_b": return {total:10, active:10};
+    case "gold_c": return {total:1, active:1};
+    case "comp_stress": return {total:6, active:num(s.comp_stress_max,3)};
+  }
+}
+
+function updateTracks(){
+  document.querySelectorAll("[data-track]").forEach(el=>{
+    const k = el.dataset.track, {total, active} = trackInfo(k);
+    let v = Math.min(num(s[k],0), active);
+    if(String(v) !== String(s[k] ?? "0") && s[k] !== undefined) s[k] = String(v);
+    if(el.children.length !== total){
+      el.innerHTML = Array.from({length:total},(_,i)=>`<button type="button" data-i="${i+1}" aria-label="${i+1}"></button>`).join("");
+    }
+    [...el.children].forEach((b,i)=>{
+      b.className = i>=active ? "off" : (i<v ? "on" : "");
+      b.setAttribute("aria-pressed", i<v ? "true" : "false");
+    });
+  });
+  const ah = document.getElementById("armorHint");
+  if(ah) ah.textContent = num(s.armor,0) > 0 ? "" : "Type your Armor score to unlock slots";
+}
+
+function autosize(t){ if(!t.offsetParent) return; t.style.height = "auto"; t.style.height = (t.scrollHeight + 3) + "px"; }
+let rsTimer; window.addEventListener("resize", ()=>{ clearTimeout(rsTimer); rsTimer = setTimeout(()=>document.querySelectorAll("textarea").forEach(autosize), 150); });
+
+/* =====================================================================
+   EVENTS
+   ===================================================================== */
+function setVal(k, v){ s[k] = v; scheduleSave(); }
+
+document.addEventListener("input", e=>{
+  const el = e.target, k = el.dataset && el.dataset.k;
+  if(!k) return;
+  if(el.type==="checkbox") setVal(k, el.checked ? "1" : "0");
+  else if(el.type==="radio"){ if(el.checked) setVal(k, el.value); }
+  else setVal(k, el.value);
+  if(el.tagName==="TEXTAREA") autosize(el);
+  if(k==="armor" || k==="tr_light_0") updateTracks();
+  if(k==="beast_active" && tab==="beasts") refreshBeastCards();
+});
+document.addEventListener("change", e=>{   // Safari fires change (not input) for some checkboxes/radios
+  const el = e.target;
+  if(el.dataset && el.dataset.k && (el.type==="checkbox" || el.type==="radio")) el.dispatchEvent(new Event("input",{bubbles:true}));
+});
+
+document.addEventListener("click", e=>{
+  const b = e.target.closest("button");
+  if(!b) return;
+  // tracks
+  const tr = b.parentElement && b.parentElement.dataset.track;
+  if(tr && b.dataset.i){
+    const i = +b.dataset.i, {active} = trackInfo(tr);
+    if(i > active){
+      toast(tr==="armor_marked" ? "Raise your Armor score to get more armor slots." : "That slot is locked. Press + to add a slot when you level up.");
+      return;
+    }
+    const cur = num(s[tr],0);
+    setVal(tr, String(cur===i ? i-1 : i));
+    updateTracks();
+    return;
+  }
+  if(b.dataset.adj){
+    const k = b.dataset.adj, d = +b.dataset.d;
+    const max = k==="comp_stress_max" ? 6 : 12;
+    const next = Math.max(1, Math.min(max, num(s[k],6) + d));
+    setVal(k, String(next)); updateTracks();
+    return;
+  }
+  if(b.dataset.tab){ tab = b.dataset.tab; render(); window.scrollTo({top:0}); return; }
+  if(b.dataset.beast){
+    const n = b.dataset.beast;
+    setVal("beast_active", s.beast_active===n ? "" : n);
+    const f = document.querySelector('[data-k="beast_active"]'); if(f) f.value = s.beast_active;
+    refreshBeastCards();
+    toast(s.beast_active ? "Transformed into " + n + ". Remember to mark a Stress!" : "You dropped out of Beastform.");
+    return;
+  }
+  if(b.dataset.act==="thresholds") fillThresholds();
+});
+
+function refreshBeastCards(){
+  document.querySelectorAll(".beast").forEach(card=>{
+    const btn = card.querySelector("button"), on = btn.dataset.beast === s.beast_active;
+    card.classList.toggle("active", on); btn.textContent = on ? "Drop out" : "Transform";
+  });
+}
+
+function fillThresholds(){
+  const m = String(s.ar_thr||"").match(/(\d+)\s*\/\s*(\d+)/);
+  if(!m){ toast("First fill in your armor’s Base Thresholds (like 6/13) under Active Armor."); return; }
+  const lv = num(s.level,1);
+  setVal("thr_major", String(+m[1] + lv));
+  setVal("thr_severe", String(+m[2] + lv));
+  fill();
+  toast(`Thresholds set to ${s.thr_major} / ${s.thr_severe} (armor ${m[1]}/${m[2]} + level ${lv}).`);
+}
+
+
+/* ---------- class select ---------- */
+const sel = document.getElementById("classSel");
+sel.innerHTML = CLASS_ORDER.map(k=>`<option value="${k}">${k==="blank"?"Blank sheet":CLASSES[k].name}</option>`).join("");
+sel.addEventListener("change", ()=> changeClass(sel.value));
+
+function changeClass(k){
+  const old = cls(), nw = CLASSES[k];
+  // only move class-default numbers if the player hasn't changed them
+  if(s.evasion===undefined || s.evasion==="" || s.evasion===String(old.evasion)) s.evasion = nw.evasion==="" ? "" : String(nw.evasion);
+  if(s.hp_max===undefined || s.hp_max===String(old.hp)) s.hp_max = String(nw.hp);
+  s.cls = k;
+  render(); scheduleSave();
+}
+
+document.getElementById("classGrid").innerHTML = CLASS_ORDER.map(k=>{
+  const c = CLASSES[k];
+  return `<button data-pick="${k}"><b>${k==="blank"?"Blank sheet":c.name}</b><span>${k==="blank"?"Fill in everything yourself":c.domains}</span></button>`;
+}).join("");
+document.getElementById("classGrid").addEventListener("click", e=>{
+  const b = e.target.closest("[data-pick]"); if(!b) return;
+  closeWelcome(); changeClass(b.dataset.pick);
+  toast("Great choice! Start by typing your name at the top.");
+});
+function openWelcome(){ document.getElementById("welcome").classList.add("on"); }
+function closeWelcome(){ document.getElementById("welcome").classList.remove("on"); }
+
+/* ---------- new / print ---------- */
+document.getElementById("btnNew").addEventListener("click", ()=>{
+  if(!confirm("Start a brand new character?\n\nThis erases the current sheet from this browser. If you want to keep it, press Cancel and use “Save to CSV” first.")) return;
+  s = {}; tab = "sheet";
+  try{ localStorage.removeItem(STORE_KEY); }catch(e){}
+  render(); setSaved(""); openWelcome();
+});
+document.getElementById("btnPrint").addEventListener("click", ()=> window.print());
+window.addEventListener("beforeprint", ()=> document.querySelectorAll("textarea").forEach(autosize));
+
+/* =====================================================================
+   CSV EXPORT / IMPORT
+   ===================================================================== */
+function csvCell(v){ v = String(v ?? ""); return /[",\r\n]/.test(v) || /^\s|\s$/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; }
+
+document.getElementById("btnSave").addEventListener("click", ()=>{
+  saveNow();
+  const rows = [["field","value"],["format",FORMAT],["saved_at",new Date().toISOString()]];
+  Object.keys(s).sort().forEach(k=>{ if(s[k]!=="" && s[k]!==undefined) rows.push([k, s[k]]); });
+  const csv = "\uFEFF" + rows.map(r=>r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+  const base = (s.name||"character").replace(/[^\p{L}\p{N} _-]+/gu,"").trim().replace(/\s+/g,"_") || "character";
+  const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = base + "_daggerheart.csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  toast("Saved " + a.download + " to your Downloads.");
+});
+
+function parseCSV(text){
+  text = text.replace(/^\uFEFF/,"");
+  const rows = []; let row = [], cell = "", q = false;
+  for(let i=0;i<text.length;i++){
+    const ch = text[i];
+    if(q){
+      if(ch==='"'){ if(text[i+1]==='"'){ cell+='"'; i++; } else q = false; }
+      else cell += ch;
+    } else if(ch==='"') q = true;
+    else if(ch===','){ row.push(cell); cell=""; }
+    else if(ch==='\n' || ch==='\r'){
+      if(ch==='\r' && text[i+1]==='\n') i++;
+      row.push(cell); rows.push(row); row=[]; cell="";
+    } else cell += ch;
+  }
+  if(cell!=="" || row.length){ row.push(cell); rows.push(row); }
+  return rows;
+}
+
+const fileIn = document.getElementById("fileIn");
+const pickFile = ()=>{ fileIn.value = ""; fileIn.click(); };
+document.getElementById("btnLoad").addEventListener("click", pickFile);
+document.getElementById("wLoad").addEventListener("click", pickFile);
+fileIn.addEventListener("change", ()=>{
+  const f = fileIn.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{
+    let rows;
+    try{ rows = parseCSV(String(r.result)); }catch(e){ rows = []; }
+    const head = rows[0] && rows[0].map(x=>x.trim().toLowerCase());
+    const fmt = rows.find(x=>x[0]==="format");
+    if(!head || head[0]!=="field" || head[1]!=="value" || !fmt){
+      alert("That file doesn’t look like a character saved from this sheet.\n\nPick the .csv file you made with “Save to CSV”.");
+      return;
+    }
+    const next = {};
+    rows.slice(1).forEach(x=>{
+      const k = (x[0]||"").trim();
+      if(/^[a-z0-9_]+$/.test(k) && k!=="format" && k!=="saved_at") next[k] = x[1] ?? "";
+    });
+    if(next.cls && !CLASSES[next.cls]) next.cls = "blank";
+    const who = next.name ? `“${next.name}”` : "this character";
+    const hasData = Object.keys(s).some(k=>!["cls","level","prof","hp_max","stress_max","evasion","comp_evasion","comp_stress_max","comp_die","comp_range","comp_type"].includes(k) && s[k]);
+    if(hasData && !confirm(`Load ${who}?\n\nThis replaces the sheet that is open now.`)) return;
+    s = next; tab = "sheet";
+    closeWelcome(); render(); saveNow();
+    toast(`Loaded ${who}.`);
+  };
+  r.onerror = ()=> alert("Sorry, that file couldn’t be read.");
+  r.readAsText(f);
+});
+
+/* ---------- toast ---------- */
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("on"), 3200);
+}
+
+/* ---------- start ---------- */
+load();
+render();
+if(!s.cls) openWelcome(); else setSaved(storageOK ? "✓ Saved" : "⚠ Not saved");
+</script>
+</body>
+</html>
